@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIパートナー質問ライブラリー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .fallback{font-family:system-ui, -apple-system, Segoe UI, Roboto, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 fallback">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6 text-center">
+      <h1 class="text-3xl font-bold tracking-tight mb-3">
+        🤖 AIパートナー質問ライブラリー
+      </h1>
+      <p class="text-lg text-slate-600 mb-4">
+        あなたのAIパートナーとより良い対話をするための質問生成ツールです
+      </p>
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
+        💡 ここで生成した質問文を、あなたのAIパートナーに投げかけて対話・学習してください
+      </div>
+    </header>
+
+    <!-- 部の選択 -->
+    <section class="mb-6">
+      <h2 class="text-xl font-semibold mb-4">📚 まずは部を選んでください</h2>
+      <div id="partGrid" class="grid md:grid-cols-2 gap-4">
+        <!-- 部のカードがここに動的生成される -->
+      </div>
+    </section>
+
+    <!-- 章の選択 -->
+    <section id="chapterSection" class="mb-6" style="display: none;">
+      <h2 class="text-xl font-semibold mb-4">📖 章を選択</h2>
+      <div id="chapterList" class="space-y-3">
+        <!-- 章のカードがここに動的生成される -->
+      </div>
+    </section>
+
+    <!-- 技法選択 -->
+    <section id="techniqueSection" class="mb-6" style="display: none;">
+      <h2 class="text-xl font-semibold mb-4">🛠️ 技法を選択</h2>
+      <div id="techniqueList" class="space-y-3">
+        <!-- 技法カードがここに動的生成される -->
+      </div>
+    </section>
+
+    <!-- 入力項目 -->
+    <section id="inputSection" class="mb-6" style="display: none;">
+      <h2 class="text-xl font-semibold mb-4">📝 項目を入力してプロンプトをカスタマイズ</h2>
+      <div class="bg-white rounded-lg p-6 shadow-sm border border-slate-200">
+        <div id="selectedTechniqueInfo" class="mb-6 p-4 bg-blue-50 rounded-lg">
+          <!-- 選択した技法の情報が表示される -->
+        </div>
+        <div id="inputFields" class="grid md:grid-cols-2 gap-4 mb-6">
+          <!-- 入力フィールドがここに動的生成される -->
+        </div>
+        
+        <div class="flex gap-3">
+          <button id="generateBtn" class="rounded-lg bg-blue-600 text-white px-6 py-3 font-semibold shadow hover:bg-blue-500">
+            ✨ プロンプトを生成
+          </button>
+          <button id="backBtn" class="rounded-lg bg-gray-500 text-white px-4 py-3 font-semibold shadow hover:bg-gray-400">
+            ← 戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 生成結果 -->
+    <section id="outputSection" class="mb-6" style="display: none;">
+      <h2 class="text-xl font-semibold mb-4">🎯 生成されたプロンプト</h2>
+      <div class="bg-white rounded-lg p-6 shadow-sm border border-slate-200">
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-slate-600 mb-2">あなたのAIに投げかけるプロンプト</label>
+          <textarea id="output" rows="8" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-sm" readonly></textarea>
+        </div>
+        
+        <div class="flex gap-3 mb-4">
+          <button id="copyBtn" class="rounded-lg bg-green-600 text-white px-6 py-3 font-semibold shadow hover:bg-green-500">
+            📋 コピーする
+          </button>
+          <button id="favoriteBtn" class="rounded-lg bg-yellow-500 text-white px-4 py-3 font-semibold shadow hover:bg-yellow-400">
+            ⭐ お気に入り
+          </button>
+          <button id="newQuestionBtn" class="rounded-lg bg-slate-500 text-white px-4 py-3 font-semibold shadow hover:bg-slate-400">
+            🔄 別のプロンプトを作る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 履歴・お気に入り -->
+    <section class="mb-6">
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- 最近の履歴 -->
+        <div class="bg-white rounded-lg p-6 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold">🕐 最近使ったプロンプト</h2>
+            <button id="clearHistoryBtn" class="text-sm text-slate-500 hover:text-slate-700">履歴をクリア</button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-slate-500 text-sm">まだプロンプトを生成していません</p>
+          </div>
+        </div>
+        
+        <!-- お気に入り -->
+        <div class="bg-white rounded-lg p-6 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold">⭐ お気に入り</h2>
+            <button id="clearFavoritesBtn" class="text-sm text-slate-500 hover:text-slate-700">クリア</button>
+          </div>
+          <div id="favoritesList" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-slate-500 text-sm">お気に入りはまだありません</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-sm text-slate-500 pt-6 border-t border-slate-200">
+      <p>💡 使い方：部選択 → 章選択 → 技法選択 → 入力 → 生成 → AIパートナーに質問</p>
+    </footer>
+  </div>
+
+  <script>
+    // 部・章・技法の階層構造（元テキスト準拠）
+    const PARTS = {
+      "part1": {
+        name: "1部：すぐにアイデアがほしいとき",
+        icon: "💡",
+        chapters: {
+          "chapter1": {
+            name: "第1章「AI特有の力」で考える", 
+            techniques: [1, 2, 3, 4, 5, 6, 7]
+          },
+          "chapter2": {
+            name: "第2章「自由な発想」で考える",
+            techniques: [8, 9, 10, 11, 12]
+          },
+          "chapter3": {
+            name: "第3章「ロジカルな発想」で考える", 
+            techniques: [13, 14, 15, 16, 17, 18]
+          }
+        }
+      },
+      "part2": {
+        name: "2部：アイデアを磨きたいとき",
+        icon: "✨",
+        chapters: {
+          "chapter4": {
+            name: "第4章 考えを「発展」させる",
+            techniques: [19, 20, 21, 22, 23]
+          },
+          "chapter5": {
+            name: "第5章 考えを「具体的」にする",
+            techniques: [24, 25, 26]
+          },
+          "chapter6": {
+            name: "第6章 考えを「検証」する",
+            techniques: [27, 28, 29, 30, 31, 32]
+          }
+        }
+      },
+      "part3": {
+        name: "3部：アイデアを実現したいとき",
+        icon: "🚀",
+        chapters: {
+          "chapter7": {
+            name: "第7章 アイデアの「伝え方」を考える",
+            techniques: [33, 34, 35, 36]
+          },
+          "chapter8": {
+            name: "第8章 アイデアの「実行策」を考える", 
+            techniques: [37, 38]
+          }
+        }
+      },
+      "part4": {
+        name: "4部：考えるヒントがほしいとき",
+        icon: "🔍",
+        chapters: {
+          "chapter9": {
+            name: "第9章「課題」を分析してヒントを得る",
+            techniques: [39, 40, 41, 42, 43]
+          },
+          "chapter10": {
+            name: "第10章「悩み」を分析してヒントを得る",
+            techniques: [44, 45, 46]
+          },
+          "chapter11": {
+            name: "第11章「人」を分析してヒントを得る", 
+            techniques: [47, 48, 49, 50, 51, 52, 53]
+          },
+          "chapter12": {
+            name: "第12章「未来」を予測してヒントを得る",
+            techniques: [54, 55, 56]
+          }
+        }
+      }
+    };
+
+    // 技法データ（元テキスト準拠）
+    const TECHNIQUES = {
+      1: {
+        title: "多様な特徴",
+        description: "「動物・生物」が持つ機能や特徴をヒントにして、アイデアを発想します。",
+        prompt: "まず、特徴が異なる動物や生物を10個あげてください。次にその動物から連想できる特徴や機能を各10個あげてください。最後に、連想した単語と組み合わせて有益な機能を持つ〈アイデアを得たい対象〉を7つ考えてください。",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：新サービス、商品、アプリ" }]
+      },
+      2: {
+        title: "10倍の目標", 
+        description: "目標を極端に高く設定して、意外性のあるアイデアを発想します。",
+        prompt: "本来の発想のお題〈課題や目標〉に含まれる目標を10倍高い目標にしたお題を生成してください。次にその目標が実現している状態を7つ連想してください。最後に各々の状態を切り口にして、「本来の発想のお題」について「魅力的で、実行しやすいアイデア」を提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：月売上100万円達成、フォロワー1000人獲得" }]
+      },
+      3: {
+        title: "隙のあるアイデア",
+        description: "人間の思考を刺激する「たたき台になるアイデア」を発想します。", 
+        prompt: "〈アイデアを得たい対象〉に関して、隙のあるアイデア(=聞いた人がそこからいろんな派生案を思い浮かべられるほど、未成熟で、欠けのあるアイデア)を複数出してください。",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：YouTubeチャンネル、新商品、サービス" }]
+      },
+      4: {
+        title: "アートの示唆",
+        description: "アートや文学作品からインスピレーションを受けて新しいアイデアを発想します。",
+        prompt: "〈課題〉このお題に関して、有名な小説や絵画から得られる創造的なアイデアは何ですか?",
+        tokens: [{ name: "課題", placeholder: "例：ブランディング、商品開発、マーケティング" }]
+      },
+      5: {
+        title: "五感の連想",
+        description: "五感（視覚、聴覚、触覚、嗅覚、味覚）を刺激するアイデアを発想します。",
+        prompt: "〈アイデアを得たい対象〉について、五感それぞれを刺激する要素を考えて、新しいアイデアを7つ提案してください。",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：商品、サービス、体験" }]
+      },
+      6: {
+        title: "時間軸の変化",
+        description: "過去・現在・未来の時間軸を意識してアイデアを発想します。",
+        prompt: "〈課題や目標〉について、過去の成功事例、現在のトレンド、未来の可能性を踏まえたアイデアを各3つずつ考えてください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：新事業、商品改良、問題解決" }]
+      },
+      7: {
+        title: "逆転の発想",
+        description: "従来とは正反対のアプローチからアイデアを発想します。",
+        prompt: "〈課題や目標〉の常識を逆転させて考えてみてください。通常とは反対のアプローチで解決するアイデアを5つ提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：効率化、顧客獲得、コスト削減" }]
+      },
+      8: {
+        title: "広い観点", 
+        description: "代表的な6つの観点に着目してアイデアを発想します。",
+        prompt: "広くアイデアを出すには以下に示す6観点が役立ちます。カッコ内は観点の詳細です。これらを参考にして、〈アイデアを得たい対象〉について多様なアイデアを生成してください。→人(主体、客体、単数、複数、立場、能力、市場、仕入れ先)、モノ(製品、素材、人以外の生き物)、プロセス(人とモノの動き、役割、相互作用)、環境(風土、取り巻く場、状況、時間、空間、構造)、意味・価値(意味、価値、感性、感情、金、情報、強み、機会、ビジョン、ゴール)、五感で感じるもの(色・形、音、におい、味、質感、触感、食感)",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：イベント企画、サービス改善、新商品" }]
+      },
+      9: {
+        title: "制約の解除",
+        description: "現在の制約や常識を取り払って、自由なアイデアを発想します。",
+        prompt: "〈課題や目標〉について、予算、時間、技術、法律などの制約が一切なかったらどんなアイデアが考えられますか？5つの制約なしアイデアを考えてください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：業務改善、新サービス、問題解決" }]
+      },
+      10: {
+        title: "感情の切り口",
+        description: "様々な感情を切り口にしてアイデアを発想します。",
+        prompt: "〈アイデアを得たい対象〉について、喜び、驚き、安心、興奮、懐かしさ、達成感の6つの感情を与えるアイデアを各1つずつ考えてください。",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：商品、サービス、イベント" }]
+      },
+      11: {
+        title: "他業界の応用",
+        description: "異なる業界の成功事例やアイデアを自分の分野に応用します。",
+        prompt: "〈自分の業界や分野〉について、飲食業界、エンターテインメント業界、教育業界、医療業界の成功アイデアを応用した新しいアプローチを各1つずつ考えてください。",
+        tokens: [{ name: "自分の業界や分野", placeholder: "例：IT業界、製造業、小売業" }]
+      },
+      12: {
+        title: "極端化の思考",
+        description: "要素を極端に大きく・小さく・多く・少なくして新しい視点を得ます。",
+        prompt: "〈対象となるもの〉を極端化して考えてみてください。100倍大きく、100分の1に小さく、1000個に増やす、1つだけに減らす場合のアイデアを各2つずつ考えてください。",
+        tokens: [{ name: "対象となるもの", placeholder: "例：商品、サービス、機能" }]
+      },
+      13: {
+        title: "工夫のパターン",
+        description: "伝統的な工夫・改良の40パターンを参考にして発想します。",
+        prompt: "何かの工夫・改良をする際には以下の発想の切り口40個を使って発想すると多様なアイデアが出ます。今考えたいのは〈課題や目的〉の改良製品です。この題材ととくに相性がいいものを3つ選び、通常は組み合わせにくいものを3つ選び、発想してみてください。以下はその40個の切り口です。1. 半分に切る 2. バランスを崩す 3. 違う部分だけ良くする 4. バランスを取る 5. 一つにまとめる 6. どこにでも使える 7. 入れ子にする 8. つり合いを取る 9. 前もって対策する 10. 前もって準備する 11. 同じ高さにする 12. 同じにする 13. いらないものを捨てる 14. まるい形にする 15. 同じものにする 16. じゃまなものを取る 17. 違う次元を使う 18. 振動させる 19. 何度も繰り返せるようにする 20. 続けられるようにする 21. 素早く動かす 22. 邪魔になっているものを使う 23. 見えない所の様子がわかるようにする 24. 先っぽに固いものを付ける 25. 自分でうまく繋がってくれるようにする 26. 同じようなものをたくさん使う 27. どんどん取り換えられるものを使う 28. 磁石を使って動かす 29. 空気や水がものを押す力を使う 30. アルミホイルのような形を作れるもので包む 31. くっつくものを使う 32. 色を変える 33. 同じ固さか、同じ材料にする 34. 出すぎないようにするか出てきたものをまた使えるようにする 35. 温度や柔らかさを変える 36. とかしたり、固めたりする 37. 温めて膨らませたり冷やして縮ませたりする 38. もっと濃くしたりたくさん何かを入れる 39. 周りに良くないことが起きないように、何かを詰める 40. 違う材料を一緒に使う。",
+        tokens: [{ name: "課題や目的", placeholder: "例：既存サービスの改良、業務プロセス改善" }]
+      },
+      14: {
+        title: "理想の状態",
+        description: "コストやリスクも考慮した、理想的なアイデアを発想していきます。",
+        prompt: "〈商品やサービス〉という商品について、その便益や機能を最大限に発揮させ、同時にコストや潜在的な害を最小限にする理想解を提案してください。そしてそれらをいくつか組み合わせた商品案を考えてください。",
+        tokens: [{ name: "商品やサービス", placeholder: "例：既存の商品名、サービス名" }]
+      },
+      15: {
+        title: "類推からの発想",
+        description: "自然現象や日常の出来事から類推してアイデアを発想します。",
+        prompt: "〈課題や目標〉について、自然界の現象（天候、動物の行動、植物の成長など）から類推できるアイデアを5つ考えてください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：チームワーク向上、効率化、問題解決" }]
+      },
+      16: {
+        title: "ストーリー思考",
+        description: "物語の構造を使ってアイデアを発想し、体験をデザインします。",
+        prompt: "〈対象〉について、「起承転結」の物語構造で体験をデザインしてください。各段階でユーザーが体験することを具体的に描いてください。",
+        tokens: [{ name: "対象", placeholder: "例：商品体験、サービス利用、イベント参加" }]
+      },
+      17: {
+        title: "9つの型", 
+        description: "汎用性の高い「発想の9つの型」を使ってアイデアを考えます。",
+        prompt: "〈アイデアを得たい対象〉のアイデアをSCAMPER法に基づいて提案してください。以下の観点を参考にしてください。→ S(代替):部分、人、材料、働き、プロセス/C(結合):部分、目的、応用方法、材料/A(適用):状況、モノ、行為、考え/M(修正):形、性質、属性、意味/M(拡大・縮小):高く、低く、厚く、薄く、頻度、時間/P(転用):他の使い道、他の使い方、改変後の新しい使い方/E(削除):何を取り除く、単純化、減らす、省く/R(逆転):逆、反転、後ろ前、役割交換/R(並べ替え):パターン、配置、組み合わせ、部品",
+        tokens: [{ name: "アイデアを得たい対象", placeholder: "例：既存商品、サービス、コンテンツ" }]
+      },
+      18: {
+        title: "質問の連鎖",
+        description: "「なぜ？」「どうすれば？」を繰り返してアイデアを深堀りします。",
+        prompt: "〈課題や目標〉について、「なぜそれが必要なのか？」を3回、「どうすれば実現できるか？」を3回繰り返して質問し、最後にそこから得られたアイデアを5つ提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：売上向上、顧客満足度改善、業務効率化" }]
+      },
+      19: {
+        title: "着想の良いところ",
+        description: "既存のアイデアの「良いところ」と「伸び代」を見つけます。",
+        prompt: "アイデアを言うので、そのアイデアの良いところを4つ、発展のために考慮すべきことを1つ、コメントしてください。\n〈アイデアの候補〉",
+        tokens: [{ name: "アイデアの候補", placeholder: "検討したいアイデアを入力してください" }]
+      },
+      20: {
+        title: "アイデアの改善",
+        description: "質の良いアイデアを選び抜き、改善したアイデアを考えます。",
+        prompt: "改善によってもっともアイデアの質が向上するアイデアを選び、その改善案を示してください。\n〈お題とアイデアの候補〉",
+        tokens: [{ name: "お題とアイデアの候補", placeholder: "お題と検討したいアイデア候補を入力してください" }]
+      },
+      21: {
+        title: "チームの創造力",
+        description: "複数のアイデアを集約して、それぞれの性質に応じて適切に分類します。",
+        prompt: "異なる形式で提出されたアイデアリストを統一されたシンプルなリストに変換してください。各アイデアには通し番号を付けて、元の表現をできるだけ変更せずに保持してください。ただし、誤字や脱字がある場合は、訂正案を括弧内に記載してください。\n〈各メンバーのアイデア〉",
+        tokens: [{ name: "各メンバーのアイデア", placeholder: "チームメンバーから集めたアイデアを入力してください" }]
+      },
+      22: {
+        title: "案の組み合わせ",
+        description: "これまでのアイデアを組み合わせて、新しいアイデアを生み出します。",
+        prompt: "これまであなたが出したアイデアと私が出したアイデアを組み合わせていくつか発展案を生成してみてください。\n〈自分が考えたアイデア〉",
+        tokens: [{ name: "自分が考えたアイデア", placeholder: "あなたが考えたアイデアを入力してください" }]
+      },
+      23: {
+        title: "顧客の一日",
+        description: "ターゲット顧客の一日の行動を追跡してアイデアを発想します。",
+        prompt: "〈ターゲット顧客〉の典型的な一日の行動スケジュールを想像し、各時間帯でのニーズや課題を分析してください。そこから〈商品・サービス〉のアイデアを5つ提案してください。",
+        tokens: [
+          { name: "ターゲット顧客", placeholder: "例：30代働く女性、高校生、シニア層" },
+          { name: "商品・サービス", placeholder: "例：アプリ、サービス、商品" }
+        ]
+      },
+      24: {
+        title: "アイデアスケッチ",
+        description: "アイデアを「タイトル1行＋詳細3行」で具体化します。",
+        prompt: "〈アイデア〉を「アイデアのタイトル1行」および「アイデアの詳細内容3行」という形式で記述してください。誰向けの、何で、狙いは何かが、なんとなくわかるようにしてください。方向性を大きく変えて3パターン書いてください。",
+        tokens: [{ name: "アイデア", placeholder: "具体化したいアイデアを入力してください" }]
+      },
+      25: {
+        title: "6W3H",
+        description: "「6W3H」の項目で、アイデアを具体的に言語化します。",
+        prompt: "〈アイデア〉先にあげたアイデアを具体的なプランに発展させるために、6W3Hのすべての要素を具体的に述べてください。6W3Hの各要素は以下です。\nWhat(何を):アイデアの内容や目的を明確にする。\nWhy(なぜ):アイデアの背景や理由、価値を明確にする。\nWho(誰が):アイデアの対象者や関係者を明確にする。\nWhom(誰と):アイデアの協力者やパートナーを明確にする。\nWhere(どこで):アイデアの場所や範囲を明確にする。\nWhen(いつ):アイデアのタイミングや期間を明確にする。\nHow(どのように):アイデアの具体的な手段や方法を明確にする。\nHow much(いくらで):アイデアの予算や費用を明確にする。\nHow many(どのくらい):アイデアの規模や数量を明確にする。",
+        tokens: [{ name: "アイデア", placeholder: "プラン化したいアイデアを入力してください" }]
+      },
+      26: {
+        title: "利害関係者の視点",
+        description: "様々な利害関係者の視点から多角的にアイデアを検討します。",
+        prompt: "〈課題や目標〉について、以下の利害関係者それぞれの視点から課題と解決アイデアを考えてください：顧客、従業員、経営陣、投資家、地域社会、競合他社。各視点から1つずつアイデアを提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：新サービス開発、業務改善、社会課題解決" }]
+      },
+      27: {
+        title: "妥当性の検証",
+        description: "アイデアの「実現可能性」や「やる意義」といった妥当性を検証します。",
+        prompt: "これまでのアイデアについて、妥当性(実現可能性など)を1〜10で評価してください。最高が10です。評価の理由も教えてください。\n〈アイデアの候補〉",
+        tokens: [{ name: "アイデアの候補", placeholder: "検証したいアイデアを入力してください" }]
+      },
+      28: {
+        title: "強みの検証",
+        description: "ビジネスアイデアの成功に必要な要素を聞き、自社の強みに合わせて改良します。",
+        prompt: "〈ビジネスのアイデア〉この事業を成功させるのに必要な強みは何ですか? この事業を行うのに最適な企業はどこですか?",
+        tokens: [{ name: "ビジネスのアイデア", placeholder: "分析したい事業アイデアを入力してください" }]
+      },
+      29: {
+        title: "影響力の人",
+        description: "実現したアイデアに対して影響力を持つ人物の反応を検証します。",
+        prompt: "〈お題やアイデア〉このお題に関する影響力のある人を同定してください。その人たちのアイデアへの反応はどのようなものになるか教えてください。",
+        tokens: [{ name: "お題やアイデア", placeholder: "影響力のある人の反応を知りたいアイデアを入力してください" }]
+      },
+      30: {
+        title: "タイムボックス",
+        description: "過去の成功例や歴史からアイデアを得ます。",
+        prompt: "〈課題や目標〉について、10年前、20年前、50年前、100年前の時代ではどのような解決方法があったか、または似たような課題がどう解決されていたかを調べてください。それらから学んだ現代版アイデアを提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：コミュニケーション改善、販売促進、教育" }]
+      },
+      31: {
+        title: "シナリオプランニング",
+        description: "複数のシナリオを想定して柔軟なアイデアを発想します。",
+        prompt: "〈課題や目標〉について、ベストケース（最高の結果）、ワーストケース（最悪の結果）、モストライクリーケース（最も可能性の高い結果）の3つのシナリオを想定し、各シナリオに対応するアイデアを考えてください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：新製品ローンチ、イベント開催、プロジェクト実行" }]
+      },
+      32: {
+        title: "不具合からの発想",
+        description: "現在の不具合や問題点を逆手にとってアイデアを発想します。",
+        prompt: "〈現在の問題や不具合〉について、その問題があるからこそ生まれるポジティブな可能性やアイデアは何かありますか？5つのアイデアを提案してください。",
+        tokens: [{ name: "現在の問題や不具合", placeholder: "例：人手不足、予算不足、時間不足" }]
+      },
+      33: {
+        title: "未来の報道発表",
+        description: "アイデアの魅力が伝わるように、プレスリリースの形にまとめます。",
+        prompt: "〈企画の詳細〉この企画が3年後にリリースされる運びになったときのプレスリリースを書いてください。サービス名、想定ユーザー像、ユーザーの生の声、担当者の意気込み、売上目標も記してください。",
+        tokens: [{ name: "企画の詳細", placeholder: "プレスリリースを作成したい企画の詳細を入力してください" }]
+      },
+      34: {
+        title: "売上の計画",
+        description: "ビジネスのアイデアが実現した際の売上を予測し、推移を可視化します。",
+        prompt: "〈ビジネスアイデア〉というアイデアを〈自社や自社のビジネス形態の特徴〉の新事業として事業化した際の月次の売上、コスト、人員、利益表を、1か月目から18か月目まで、省略せずに毎月詳細に記載してください。",
+        tokens: [
+          { name: "ビジネスアイデア", placeholder: "売上計画を立てたいビジネスアイデア" },
+          { name: "自社や自社のビジネス形態の特徴", placeholder: "例：個人事業主、中小企業、大企業など" }
+        ]
+      },
+      35: {
+        title: "リスクと機会",
+        description: "リスクを機会に変える発想でアイデアを考えます。",
+        prompt: "〈リスクや懸念事項〉について、そのリスクを逆手に取ってビジネス機会やアイデアに変えることはできませんか？5つのアイデアを提案してください。",
+        tokens: [{ name: "リスクや懸念事項", placeholder: "例：高齢化、デジタル化、環境問題" }]
+      },
+      36: {
+        title: "リソースの再定義",
+        description: "既存のリソースを新しい用途で活用するアイデアを発想します。",
+        prompt: "〈既存のリソース〉を本来の用途とは異なる新しい方法で活用するアイデアを考えてください。特に、あまり使われていない時間やスペース、機能を、6つの新しい用途で提案してください。",
+        tokens: [{ name: "既存のリソース", placeholder: "例：オフィススペース、設備、人材、技術" }]
+      },
+      37: {
+        title: "実証実験の手順",
+        description: "実際に機能するかを確認するプロトタイピングや実証実験の手順を作成します。",
+        prompt: "〈商品アイデア〉このアイデアが、実際に機能するかどうかを確認するための、プロトタイピング作業手順を作成してください。ステップごとに注意すべき点と、達成すべき要件も示してください。",
+        tokens: [{ name: "商品アイデア", placeholder: "プロトタイピングしたい商品アイデアを入力してください" }]
+      },
+      38: {
+        title: "アクション・プラン",
+        description: "アイデアを実行する際のプランや具体的なステップを考えます。",
+        prompt: "〈アイデア〉このアイデアを実現するために具体的なアクション・プランを示してください。",
+        tokens: [{ name: "アイデア", placeholder: "実行プランを作成したいアイデアを入力してください" }]
+      },
+      39: {
+        title: "促進の要因",
+        description: "課題を解決する上で押さえておくべき要素を、専門家の視点からアドバイスしてもらいます。",
+        prompt: "〈課題〉という問題の解決に役立つ要素は何ですか? 異なる視点から、各分野の専門家として、詳細に可能性をリストアップしてください。",
+        tokens: [{ name: "課題", placeholder: "解決したい課題を入力してください" }]
+      },
+      40: {
+        title: "失敗からの学び",
+        description: "過去の失敗例を分析して改善アイデアを得ます。",
+        prompt: "〈課題や目標〉に関連して、過去に失敗した例やうまくいかなかった例を分析し、その失敗の原因を踏まえた改善アイデアを提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：新製品開発、マーケティング、組織改革" }]
+      },
+      41: {
+        title: "未来の観察者",
+        description: "未来から現在を振り返ってアイデアを得ます。",
+        prompt: "今から10年後の未来から現在を振り返ったとき、〈課題や目標〉はどのように解決されているでしょうか？その未来の観点から、現在取るべきアクションとアイデアを提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：持続可能な成長、顧客満足度向上" }]
+      },
+      42: {
+        title: "国内外の先例",
+        description: "国内や海外で同種の課題に取り組んで功を奏した事例を探します。",
+        prompt: "〈課題〉日本国内または世界のどこかで同様の問題を解決した成功事例はありますか? 古い事例でもかまいません。他言語のデータからも情報を抽出して、日本語で教えてください。",
+        tokens: [{ name: "課題", placeholder: "成功事例を調べたい課題を入力してください" }]
+      },
+      43: {
+        title: "他領域事例の探索",
+        description: "事例の少ない課題解決のヒントを、他領域から探します。",
+        prompt: "〈課題〉この問題の解決にヒントになりそうな「他の領域の類似問題」と「その解決策」をいくつか列挙してください。",
+        tokens: [{ name: "課題", placeholder: "ヒントを探したい課題を入力してください" }]
+      },
+      44: {
+        title: "悩みの分割",
+        description: "「悩み」を分割することで、考えやすい「お題」にします。",
+        prompt: "複雑な問題や悩みからアイデア創出のお題を作りたいです。具体的には〈悩み〉をより考えやすくするために少しずらしたお題を複数生成してください。考えやすいお題にするには、「時間(季節、曜日、時間帯、状況等)で分けて特定のときに特化したお題にする」「空間(場所、部屋、部分、部位等)で分けて特定のところに特化したお題にする」「条件(誰、どんな時、いつ等)で分けて特定の条件に特化したお題にする」という3つのずらし方があります。",
+        tokens: [{ name: "悩み", placeholder: "分割して考えやすくしたい悩みを入力してください" }]
+      },
+      45: {
+        title: "競合他社の分析",
+        description: "競合他社の強み・弱みを分析して差別化アイデアを得ます。",
+        prompt: "〈業界や分野〉における主要な競合他社の強みと弱みを分析し、それらのギャップを埋める、または強みを上回る差別化アイデアを提案してください。",
+        tokens: [{ name: "業界や分野", placeholder: "例：EC業界、飲食業界、ITサービス" }]
+      },
+      46: {
+        title: "悩みの抽象化",
+        description: "そのままでは考えにくい難易度が高い悩みを、抽象度を変えることで考えやすくします。",
+        prompt: "〈悩み〉という悩みを、わずかに、中程度に、高度に、上位概念化して、魅力的な「発想のお題」を3つずつ生成してください。発想のお題は「〇〇するにはどうすればいいか」や「新しい〇〇を考えよう」という文章タイプにしてください。",
+        tokens: [{ name: "悩み", placeholder: "抽象化したい悩みを入力してください" }]
+      },
+      47: {
+        title: "主な困りごと",
+        description: "顧客にしたいと考えているユーザーの、主なニーズをとらえます。",
+        prompt: "〈人や属性〉が困っていることをあげてください。",
+        tokens: [{ name: "人や属性", placeholder: "例：30代女性、中小企業経営者、学生など" }]
+      },
+      48: {
+        title: "既存品のストレス",
+        description: "既存の商品やサービスに対して、顧客の視点からの意見や要望を把握していきます。",
+        prompt: "顧客が〈既存の製品やサービス〉に関してストレスを感じる要因は何ですか?",
+        tokens: [{ name: "既存の製品やサービス", placeholder: "分析したい既存の製品やサービス名を入力してください" }]
+      },
+      49: {
+        title: "価値観の多様性",
+        description: "異なる価値観を持つ人々の視点からアイデアを発想します。",
+        prompt: "〈課題や目標〉について、以下の異なる価値観を持つ人の視点からアイデアを考えてください：効率重視、品質重視、コスト重視、環境重視、伝統重視、革新重視。各視点から1つずつアイデアを提案してください。",
+        tokens: [{ name: "課題や目標", placeholder: "例：新サービス、商品改良、組織運営" }]
+      },
+      50: {
+        title: "感覚の拡張",
+        description: "人間の感覚を拡張・強化するアイデアを発想します。",
+        prompt: "〈対象分野〉において、人間の視覚、聴覚、触覚、嗅覚、味覚、直感のいずれかを拡張・強化するアイデアを各感覚につき1つずつ考えてください。",
+        tokens: [{ name: "対象分野", placeholder: "例：教育、医療、エンターテインメント" }]
+      },
+      51: {
+        title: "習慣の変革",
+        description: "既存の習慣を変革する新しいアプローチを発想します。",
+        prompt: "〈既存の習慣や行動〉を変革し、より良い結果をもたらす新しいアプローチやアイデアを5つ提案してください。",
+        tokens: [{ name: "既存の習慣や行動", placeholder: "例：会議の進め方、学習方法、健康管理" }]
+      },
+      52: {
+        title: "制約を力に",
+        description: "制約や限界を逆に活用してアイデアを発想します。",
+        prompt: "〈現在の制約や限界〉を逆に活用して、それがあるからこそ可能になる新しいアイデアやアプローチを考えてください。4つのアイデアを提案してください。",
+        tokens: [{ name: "現在の制約や限界", placeholder: "例：予算制限、時間制限、人員制限" }]
+      },
+      53: {
+        title: "循環システム",
+        description: "循環や再利用の仕組みを取り入れたアイデアを発想します。",
+        prompt: "〈対象領域〉において、資源、情報、エネルギー、価値のいずれかが循環する持続可能なシステムやアイデアを3つ提案してください。",
+        tokens: [{ name: "対象領域", placeholder: "例：ビジネス、コミュニティ、環境" }]
+      },
+      54: {
+        title: "最近の傾向",
+        description: "取り組んでいる課題やテーマの最新の傾向を分析します。",
+        prompt: "〈課題や目的〉この問題の解決に関する最新トレンドは何ですか?",
+        tokens: [{ name: "課題や目的", placeholder: "最新トレンドを調べたい課題や目的を入力してください" }]
+      },
+      55: {
+        title: "トレンドから予測",
+        description: "現在のトレンドをもとに、近未来の状況を論理的に推測します。",
+        prompt: "〈テーマや課題など〉について、既存の情報とトレンドをもとに一般的な予測を演繹的に描き出してください。",
+        tokens: [{ name: "テーマや課題など", placeholder: "予測したいテーマや課題を入力してください" }]
+      },
+      56: {
+        title: "百年の予測",
+        description: "対象となるものの100年後の姿を予測します。",
+        prompt: "100年後の〈商品・サービス・行為・概念など〉はどんなものだと思いますか。",
+        tokens: [{ name: "商品・サービス・行為・概念など", placeholder: "100年後を予測したい対象を入力してください" }]
+      }
+    };
+
+    // アプリの状態管理
+    let currentStep = 'part';
+    let selectedPart = null;
+    let selectedChapter = null;
+    let selectedTechnique = null;
+    let history = JSON.parse(localStorage.getItem('promptHistory') || '[]');
+    let favorites = JSON.parse(localStorage.getItem('promptFavorites') || '[]');
+
+    // ページ初期化
+    document.addEventListener('DOMContentLoaded', function() {
+      renderParts();
+      renderHistory();
+      renderFavorites();
+      setupEventListeners();
+    });
+
+    // イベントリスナー設定
+    function setupEventListeners() {
+      document.getElementById('generateBtn').addEventListener('click', generatePrompt);
+      document.getElementById('copyBtn').addEventListener('click', copyPrompt);
+      document.getElementById('favoriteBtn').addEventListener('click', addToFavorites);
+      document.getElementById('newQuestionBtn').addEventListener('click', startOver);
+      document.getElementById('backBtn').addEventListener('click', goBack);
+      document.getElementById('clearHistoryBtn').addEventListener('click', clearHistory);
+      document.getElementById('clearFavoritesBtn').addEventListener('click', clearFavorites);
+    }
+
+    // 部の表示
+    function renderParts() {
+      const grid = document.getElementById('partGrid');
+      grid.innerHTML = '';
+      
+      Object.entries(PARTS).forEach(([key, part]) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-6 rounded-lg shadow-sm border border-slate-200 cursor-pointer hover:border-blue-300 hover:shadow-md transition-all';
+        card.innerHTML = `
+          <div class="text-3xl mb-3">${part.icon}</div>
+          <h3 class="font-semibold text-lg mb-2">${part.name}</h3>
+          <div class="text-xs text-slate-500">${Object.keys(part.chapters).length}章</div>
+        `;
+        card.addEventListener('click', () => selectPart(key));
+        grid.appendChild(card);
+      });
+    }
+
+    // 部の選択
+    function selectPart(partKey) {
+      selectedPart = partKey;
+      currentStep = 'chapter';
+      
+      document.getElementById('chapterSection').style.display = 'block';
+      document.getElementById('chapterSection').scrollIntoView({ behavior: 'smooth' });
+      renderChapters();
+    }
+
+    // 章の表示
+    function renderChapters() {
+      const list = document.getElementById('chapterList');
+      list.innerHTML = '';
+      
+      const part = PARTS[selectedPart];
+      Object.entries(part.chapters).forEach(([key, chapter]) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-blue-300 hover:shadow-sm transition-all';
+        card.innerHTML = `
+          <h4 class="font-medium text-lg mb-2">${chapter.name}</h4>
+          <div class="text-sm text-slate-500">${chapter.techniques.length}個の技法</div>
+        `;
+        card.addEventListener('click', () => selectChapter(key));
+        list.appendChild(card);
+      });
+    }
+
+    // 章の選択
+    function selectChapter(chapterKey) {
+      selectedChapter = chapterKey;
+      currentStep = 'technique';
+      
+      document.getElementById('techniqueSection').style.display = 'block';
+      document.getElementById('techniqueSection').scrollIntoView({ behavior: 'smooth' });
+      renderTechniques();
+    }
+
+    // 技法の表示
+    function renderTechniques() {
+      const list = document.getElementById('techniqueList');
+      list.innerHTML = '';
+      
+      const chapter = PARTS[selectedPart].chapters[selectedChapter];
+      chapter.techniques.forEach(techniqueId => {
+        const technique = TECHNIQUES[techniqueId];
+        if (!technique) return;
+        
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded-lg border border-slate-200 cursor-pointer hover:border-blue-300 hover:shadow-sm transition-all';
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div class="flex-1">
+              <h4 class="font-medium text-lg mb-2">技法${String(techniqueId).padStart(2, '0')} ${technique.title}</h4>
+              <p class="text-slate-600 text-sm">${technique.description}</p>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => selectTechnique(techniqueId));
+        list.appendChild(card);
+      });
+    }
+
+    // 技法選択
+    function selectTechnique(techniqueId) {
+      selectedTechnique = techniqueId;
+      currentStep = 'input';
+      
+      document.getElementById('inputSection').scrollIntoView({ behavior: 'smooth' });
+      renderInputFields();
+    }
+
+    // 入力フィールド表示  
+    function renderInputFields() {
+      const section = document.getElementById('inputSection');
+      const fields = document.getElementById('inputFields');
+      const info = document.getElementById('selectedTechniqueInfo');
+      
+      section.style.display = 'block';
+      
+      const technique = TECHNIQUES[selectedTechnique];
+      
+      // 技法情報表示
+      info.innerHTML = `
+        <h4 class="font-semibold text-lg mb-2">技法${String(selectedTechnique).padStart(2, '0')} ${technique.title}</h4>
+        <p class="text-sm text-blue-800">${technique.description}</p>
+      `;
+      
+      // 入力フィールド生成
+      fields.innerHTML = '';
+      technique.tokens.forEach(token => {
+        const field = document.createElement('div');
+        field.innerHTML = `
+          <label class="block text-sm font-medium text-slate-700 mb-2">${token.name}</label>
+          <input type="text" 
+                 data-token="${token.name}"
+                 placeholder="${token.placeholder}"
+                 class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500" />
+        `;
+        fields.appendChild(field);
+      });
+    }
+
+    // プロンプト生成
+    function generatePrompt() {
+      const technique = TECHNIQUES[selectedTechnique];
+      let prompt = technique.prompt;
+      
+      // トークン置換
+      const inputs = document.querySelectorAll('[data-token]');
+      inputs.forEach(input => {
+        const token = input.getAttribute('data-token');
+        const value = input.value.trim() || input.placeholder.replace('例：', '');
+        prompt = prompt.replace(new RegExp(`〈${token}〉`, 'g'), value);
+      });
+      
+      // 結果表示
+      document.getElementById('output').value = prompt;
+      document.getElementById('outputSection').style.display = 'block';
+      document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });
+      
+      // 履歴追加
+      addToHistory({
+        technique: `技法${String(selectedTechnique).padStart(2, '0')} ${technique.title}`,
+        part: PARTS[selectedPart].name,
+        prompt: prompt,
+        timestamp: new Date()
+      });
+    }
+
+    // コピー機能
+    function copyPrompt() {
+      const output = document.getElementById('output');
+      output.select();
+      document.execCommand('copy');
+      
+      const btn = document.getElementById('copyBtn');
+      const original = btn.textContent;
+      btn.textContent = '✅ コピーしました！';
+      
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 2000);
+    }
+
+    // お気に入り追加
+    function addToFavorites() {
+      const prompt = document.getElementById('output').value;
+      const technique = TECHNIQUES[selectedTechnique];
+      
+      const favorite = {
+        id: Date.now(),
+        technique: `技法${String(selectedTechnique).padStart(2, '0')} ${technique.title}`,
+        part: PARTS[selectedPart].name, 
+        prompt: prompt,
+        timestamp: new Date()
+      };
+      
+      favorites.unshift(favorite);
+      localStorage.setItem('promptFavorites', JSON.stringify(favorites));
+      renderFavorites();
+      
+      const btn = document.getElementById('favoriteBtn');
+      const original = btn.textContent;
+      btn.textContent = '⭐ 追加しました！';
+      setTimeout(() => btn.textContent = original, 2000);
+    }
+
+    // 履歴追加
+    function addToHistory(item) {
+      history.unshift(item);
+      if (history.length > 10) history.pop();
+      localStorage.setItem('promptHistory', JSON.stringify(history));
+      renderHistory();
+    }
+
+    // 履歴表示
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      
+      if (history.length === 0) {
+        list.innerHTML = '<p class="text-slate-500 text-sm">まだプロンプトを生成していません</p>';
+        return;
+      }
+      
+      list.innerHTML = '';
+      history.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-3 bg-slate-50 rounded border cursor-pointer hover:bg-slate-100';
+        div.innerHTML = `
+          <div class="font-medium text-sm">${item.technique}</div>
+          <div class="text-xs text-slate-500 mb-1">${item.part}</div>
+          <div class="text-xs text-slate-600 truncate">${item.prompt.substring(0, 80)}...</div>
+        `;
+        div.addEventListener('click', () => {
+          document.getElementById('output').value = item.prompt;
+          document.getElementById('outputSection').style.display = 'block';
+          document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // お気に入り表示
+    function renderFavorites() {
+      const list = document.getElementById('favoritesList');
+      
+      if (favorites.length === 0) {
+        list.innerHTML = '<p class="text-slate-500 text-sm">お気に入りはまだありません</p>';
+        return;
+      }
+      
+      list.innerHTML = '';
+      favorites.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-3 bg-amber-50 rounded border cursor-pointer hover:bg-amber-100';
+        div.innerHTML = `
+          <div class="font-medium text-sm">${item.technique}</div>
+          <div class="text-xs text-amber-600 mb-1">${item.part}</div>
+          <div class="text-xs text-slate-600 truncate">${item.prompt.substring(0, 80)}...</div>
+        `;
+        div.addEventListener('click', () => {
+          document.getElementById('output').value = item.prompt;
+          document.getElementById('outputSection').style.display = 'block';
+          document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth' });
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // 戻る
+    function goBack() {
+      if (currentStep === 'input') {
+        currentStep = 'technique';
+        document.getElementById('inputSection').style.display = 'none';
+        document.getElementById('techniqueSection').scrollIntoView({ behavior: 'smooth' });
+      } else if (currentStep === 'technique') {
+        currentStep = 'chapter';
+        document.getElementById('techniqueSection').style.display = 'none';
+        document.getElementById('chapterSection').scrollIntoView({ behavior: 'smooth' });
+      } else if (currentStep === 'chapter') {
+        currentStep = 'part';
+        document.getElementById('chapterSection').style.display = 'none';
+        document.querySelector('header').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    // 最初から
+    function startOver() {
+      currentStep = 'part';
+      selectedPart = null;
+      selectedChapter = null;
+      selectedTechnique = null;
+      
+      document.getElementById('chapterSection').style.display = 'none';
+      document.getElementById('techniqueSection').style.display = 'none';
+      document.getElementById('inputSection').style.display = 'none';
+      document.getElementById('outputSection').style.display = 'none';
+      document.querySelector('header').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 履歴クリア
+    function clearHistory() {
+      if (confirm('履歴を全て削除しますか？')) {
+        history = [];
+        localStorage.removeItem('promptHistory');
+        renderHistory();
+      }
+    }
+
+    // お気に入りクリア  
+    function clearFavorites() {
+      if (confirm('お気に入りを全て削除しますか？')) {
+        favorites = [];
+        localStorage.removeItem('promptFavorites');
+        renderFavorites();
+      }
+    }
+  </script>
+</body>
+</html>
